@@ -1,0 +1,37 @@
+NAME = inception
+
+SRCS_DIR = srcs
+COMPOSE_FILE = $(SRCS_DIR)/docker-compose.yml
+
+all: up
+
+up: create_dirs
+	docker compose -f $(COMPOSE_FILE) up -d --build
+
+down:
+	docker compose -f $(COMPOSE_FILE) down
+
+stop:
+	docker compose -f $(COMPOSE_FILE) stop
+
+start:
+	docker compose -f $(COMPOSE_FILE) start
+
+status:
+	docker compose -f $(COMPOSE_FILE) ps
+
+create_dirs:
+	@mkdir -p /home/avauclai/data/wordpress
+	@mkdir -p /home/avauclai/data/mariadb
+
+clean: down
+	@docker system prune -a --force
+
+fclean: clean
+	@sudo rm -rf /home/avauclai/data/wordpress/*
+	@sudo rm -rf /home/avauclai/data/mariadb/*
+	@docker volume rm $$(docker volume ls -q) 2>/dev/null || true
+
+re: fclean all
+
+.PHONY: all up down stop start status create_dirs clean fclean re
