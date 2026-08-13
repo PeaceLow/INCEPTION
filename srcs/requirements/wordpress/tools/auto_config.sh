@@ -1,16 +1,17 @@
 #!/bin/sh
 
+
+# Récupération des mots de passe depuis les secrets
+MYSQL_PASSWORD=$(cat /run/secrets/db_password)
+WP_ADMIN_PASSWORD=$(cat /run/secrets/credentials)
+WP_USER_PASSWORD=$(cat /run/secrets/wp_user_password)
+
 # Attendre que MariaDB soit opérationnelle sur le port 3306
 echo "En attente de MariaDB..."
 while ! mariadb -h mariadb -u "${MYSQL_USER}" -p"${MYSQL_PASSWORD}" -e "USE ${MYSQL_DATABASE};" > /dev/null 2>&1; do
     sleep 2
 done
 echo "MariaDB est prete !"
-
-# Récupération des mots de passe depuis les secrets
-MYSQL_PASSWORD=$(cat /run/secrets/db_password)
-WP_ADMIN_PASSWORD=$(cat /run/secrets/credentials)
-WP_USER_PASSWORD=$(cat /run/secrets/wp_user_password)
 
 cd /var/www/wordpress
 

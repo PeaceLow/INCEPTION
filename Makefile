@@ -29,8 +29,8 @@ create_dirs:
 		touch secrets/db_password.txt; \
 		touch secrets/db_root_password.txt; \
 		touch secrets/wp_user_password.txt; \
-		echo "🚨 ERREUR : Les fichiers de secrets étaient manquants."; \
-		echo "👉 Des fichiers vides ont été créés automatiquement dans le dossier 'secrets/'."; \
+		echo "ERREUR : Les fichiers de secrets étaient manquants."; \
+		echo "Des fichiers vides ont été créés automatiquement dans le dossier 'secrets/'."; \
 		echo "Veuillez les remplir avec vos mots de passe avant de relancer 'make'."; \
 		exit 1; \
 	fi
