@@ -25,14 +25,16 @@ create_dirs:
 	@mkdir -p /home/avauclai/data/mariadb
 	@mkdir -p secrets
 	@if [ ! -f secrets/db_root_password.txt ] || [ ! -f secrets/db_password.txt ] || [ ! -f secrets/wp_user_password.txt ] || [ ! -f secrets/credentials.txt ]; then \
-		echo "ERREUR : Les fichiers de secrets sont manquants., Les fichiers ont ete crees."; \
-		echo "Veuillez modifier les fichiers dans le dossier 'secrets/' avec vos mots de passe avant de lancer make."; \
+		touch secrets/credentials.txt; \
+		touch secrets/db_password.txt; \
+		touch secrets/db_root_password.txt; \
+		touch secrets/wp_user_password.txt; \
+		echo "🚨 ERREUR : Les fichiers de secrets étaient manquants."; \
+		echo "👉 Des fichiers vides ont été créés automatiquement dans le dossier 'secrets/'."; \
+		echo "Veuillez les remplir avec vos mots de passe avant de relancer 'make'."; \
 		exit 1; \
 	fi
-	@touch secrets/credentials.txt
-	@touch secrets/db_password.txt
-	@touch secrets/db_root_password.txt
-	@touch secrets/wp_user_password.txt
+
 clean: down
 	@docker system prune -a --force
 
