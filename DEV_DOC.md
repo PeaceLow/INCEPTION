@@ -74,7 +74,7 @@ Notes : les images sont construites à partir de `debian:bookworm` et ne doivent
 
 - `srcs/.env` : paramètres non sensibles (domaines, noms de BD, utilisateurs non sensibles).
 - `secrets/` : mots de passe sensibles (db root, db user, wp admin) fournis sous forme de fichiers et injectés via `/run/secrets/`.
-- Fichier dans secrets requis : creditentials.txt (mdp admin WP), db_password.txt, db_root_password.txt, wp_user_password.txt (WP user password)
+- Fichier dans secrets requis : credentials.txt (mdp admin WP), db_password.txt, db_root_password.txt, wp_user_password.txt (WP user password)
 - Volumes : utilisation de volumes Docker nommés avec l'option `local` pointant vers des répertoires hôtes (ex. `/home/avauclai/data/wordpress`, `/home/avauclai/data/mariadb`) pour persistance.
 
 ## 6. Débogage et inspection
