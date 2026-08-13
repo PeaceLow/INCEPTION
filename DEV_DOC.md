@@ -60,7 +60,7 @@ inception/
 Toutes les opérations se font depuis la racine du dépôt avec le `Makefile` :
 
 ```bash
-make        # build + up (dossiers hôtes, secrets par défaut, images personnalisées, conteneurs en detach)
+make        # build + up (dossiers hôtes, images personnalisées, conteneurs en detach)
 make stop   # stop (conserve volumes et images)
 make start  # start des conteneurs existants
 make status # état des conteneurs
@@ -74,6 +74,7 @@ Notes : les images sont construites à partir de `debian:bookworm` et ne doivent
 
 - `srcs/.env` : paramètres non sensibles (domaines, noms de BD, utilisateurs non sensibles).
 - `secrets/` : mots de passe sensibles (db root, db user, wp admin) fournis sous forme de fichiers et injectés via `/run/secrets/`.
+- Fichier dans secrets requis : creditentials.txt (mdp admin WP), db_password.txt, db_root_password.txt, wp_user_password.txt (WP user password)
 - Volumes : utilisation de volumes Docker nommés avec l'option `local` pointant vers des répertoires hôtes (ex. `/home/avauclai/data/wordpress`, `/home/avauclai/data/mariadb`) pour persistance.
 
 ## 6. Débogage et inspection
