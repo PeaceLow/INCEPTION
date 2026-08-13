@@ -1,34 +1,48 @@
-# DEVELOPER DOCUMENTATION — Inception Stack
+This project has been created as part of the 42 curriculum by *avauclai*.
 
-This document provides technical and developer-oriented instructions for building, managing, inspecting, and troubleshooting the multi-container Docker infrastructure deployed for the **Inception** project, in strict accordance with the 42 curriculum requirements and evaluation guidelines.
+# DOCUMENTATION DÉVELOPPEUR — Inception (tech)
 
----
-
-## 1. Project Architecture & Components
-
-The infrastructure is fully virtualized inside a dedicated Debian Virtual Machine and orchestrated using Docker Compose. It consists of three custom-built services isolated on a private bridge network (`inception_network`):
-
-- **NGINX**: Serves as the sole entry point of the infrastructure. It listens strictly on port `443` using secure TLSv1.2 or TLSv1.3 protocols, forwarding dynamic PHP requests to WordPress.
-- **WordPress + PHP-FPM**: Handles dynamic PHP execution via PHP-FPM listening on internal port `9000`, without any embedded NGINX server.
-- **MariaDB**: An isolated relational database management system running on internal port `3306`, storing WordPress data securely.
+Guide technique destiné aux contributeurs et évaluateurs : construction, configuration, exécution et dépannage de la stack Docker du projet Inception.
 
 ---
 
-## 2. Environment Setup & Prerequisites
+## 1. Vue d'ensemble
 
-### Host System Requirements
-- **Host Operating System**: Debian Virtual Machine running on VirtualBox.
-- **Required Packages on Host VM**:
-  ```bash
-  sudo apt update && sudo apt install -y docker-ce docker-compose-plugin make build-essential
-Local Domain Redirection: Ensure /etc/hosts maps your domain name to the loopback address:
+La stack s'exécute sur une VM Debian et est orchestrée par Docker Compose. Trois services personnalisés communiquent via un réseau bridge privé (`inception_network`) :
 
-Plaintext
+- `nginx` : point d'entrée unique, écoute uniquement sur le port `443` (TLSv1.2/1.3) et reverse-proxy vers PHP-FPM.
+- `wordpress` (PHP-FPM) : exécution PHP via PHP-FPM sur le port interne `9000`.
+- `mariadb` : base de données MySQL/MariaDB sur le port interne `3306`.
+
+## 2. Prérequis & configuration de l'hôte
+
+- VM Debian (VirtualBox ou équivalent)
+- Logiciels requis sur l'hôte : Docker Engine, Docker Compose (plugin), Make
+
+Installer rapidement sur Debian :
+
+```bash
+sudo apt update
+sudo apt install -y ca-certificates curl gnupg lsb-release
+# Installer Docker (suivre la doc officielle) puis :
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin make
+```
+
+- Ajouter la redirection locale dans `/etc/hosts` :
+
+```text
 127.0.0.1 avauclai.42.fr
-Repository Structure
-All configuration files required for the application must reside within the srcs folder, and a Makefile must be located at the root of the repository:
+```
 
-Plaintext
+## 3. Structure du dépôt
+
+- `Makefile` — automatise la création des dossiers, l'initialisation des secrets, la construction des images et le démarrage des conteneurs
+- `srcs/` — fichiers de configuration et Dockerfiles
+- `secrets/` — fichiers secrets locaux (exclu via `.gitignore`)
+
+Exemple d'arborescence :
+
+```
 inception/
 ├── Makefile
 ├── README.md
@@ -36,97 +50,59 @@ inception/
 ├── DEV_DOC.md
 ├── .gitignore
 ├── secrets/
-│   ├── db_root_password.txt
-│   ├── db_password.txt
-│   └── credentials.txt
 └── srcs/
-    ├── .env
-    ├── docker-compose.yml
-    └── requirements/
-        ├── mariadb/
-        │   ├── Dockerfile
-        │   ├── conf/
-        │   │   └── 50-server.cnf
-        │   └── tools/
-        │       └── init_db.sh
-        ├── nginx/
-        │   ├── Dockerfile
-        │   ├── conf/
-        │   │   └── nginx.conf
-        │   └── tools/
-        │       └── setup_ssl.sh
-        └── wordpress/
-            ├── Dockerfile
-            ├── conf/
-            │   └── www.conf
-            └── tools/
-                └── auto_config.sh
-3. Build & Stack Management (Makefile)
-The root Makefile automates all operations regarding directory creation, secret initialization, image building, and container management.
+  ├── .env
+  └── docker-compose.yml
+```
 
-Build and Start Stack:
+## 4. Construction et gestion de la stack
 
-Bash
-make
-(Creates host data directories, initializes default secret files if missing, builds custom images from debian:bookworm without using the latest tag, and starts containers in detached mode).
+Toutes les opérations se font depuis la racine du dépôt avec le `Makefile` :
 
-Stop Services (without removing containers):
+```bash
+make        # build + up (dossiers hôtes, secrets par défaut, images personnalisées, conteneurs en detach)
+make stop   # stop (conserve volumes et images)
+make start  # start des conteneurs existants
+make status # état des conteneurs
+make down   # stop + suppression des conteneurs et du réseau
+make fclean # Réinitialisation complète (supprime images, volumes hôtes et données) — ATTENTION
+```
 
-Bash
-make stop
-Start Stopped Services:
+Notes : les images sont construites à partir de `debian:bookworm` et ne doivent pas utiliser le tag `latest`.
 
-Bash
-make start
-Check Container Status:
+## 5. Configuration (env, secrets, volumes)
 
-Bash
-make status
-Tear Down Stack:
+- `srcs/.env` : paramètres non sensibles (domaines, noms de BD, utilisateurs non sensibles).
+- `secrets/` : mots de passe sensibles (db root, db user, wp admin) fournis sous forme de fichiers et injectés via `/run/secrets/`.
+- Volumes : utilisation de volumes Docker nommés avec l'option `local` pointant vers des répertoires hôtes (ex. `/home/avauclai/data/wordpress`, `/home/avauclai/data/mariadb`) pour persistance.
 
-Bash
-make down
-Full Reset (Cleanup containers, networks, images, and host volume data):
+## 6. Débogage et inspection
 
-Bash
-make fclean
-4. Configuration Details & Security
-A. Environment Variables (srcs/.env)
-Non-sensitive configuration parameters are stored in srcs/.env and version-controlled:
+- Voir les logs :
 
-Extrait de code
-DOMAIN_NAME=avauclai.42.fr
-MYSQL_DATABASE=wordpress_db
-MYSQL_USER=wp_user
-WP_TITLE=Inception_42
-WP_ADMIN_USER=avauclai_boss
-WP_ADMIN_EMAIL=avauclai@student.42.fr
-WP_USER=student
-WP_USER_EMAIL=student@student.42.fr
-B. Docker Secrets (secrets/)
-Sensitive credentials (database root passwords, database user passwords, and WordPress admin credentials) are stored as individual text files inside the secrets/ directory and injected securely into containers at runtime via /run/secrets/. These files are strictly excluded from Git via .gitignore.
-
-C. Data Persistence
-To comply with the requirement prohibiting standard bind mounts in container service definitions, the project uses Docker Named Volumes configured with local driver options pointing to host directories:
-
-WordPress Files: /home/avauclai/data/wordpress
-
-MariaDB Database: /home/avauclai/data/mariadb
-
-5. Troubleshooting & Inspection
-Inspect Container Logs:
-
-Bash
+```bash
 docker logs nginx
 docker logs wordpress
 docker logs mariadb
-Access Container Shell:
+```
 
-Bash
-docker exec -it nginx bash
-docker exec -it wordpress bash
-docker exec -it mariadb bash
-Verify TLS Configuration:
+- Accéder à un shell dans un conteneur :
 
-Bash
-curl -v -k [https://avauclai.42.fr](https://avauclai.42.fr)
+```bash
+docker exec -it <container_name> bash
+```
+
+- Vérifier la négociation TLS :
+
+```bash
+curl -v -k https://avauclai.42.fr
+```
+
+## 7. Conseils pour les contributeurs
+
+- Respecter les consignes de sécurité (ne pas committer les secrets)
+- Tester les modifications d'image localement avant soumission
+- Mettre à jour `USER_DOC.md` et `README.md` si l'interface publique ou les commandes changent
+
+---
+
