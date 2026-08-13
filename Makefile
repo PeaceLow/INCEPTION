@@ -23,6 +23,9 @@ status:
 create_dirs:
 	@mkdir -p /home/avauclai/data/wordpress
 	@mkdir -p /home/avauclai/data/mariadb
+	@if [ ! -f secrets/db_root_password.txt ]; then echo "SuperRootPassword123!" > secrets/db_root_password.txt; fi
+	@if [ ! -f secrets/db_password.txt ]; then echo "UserDatabasePassword123!" > secrets/db_password.txt; fi
+	@if [ ! -f secrets/credentials.txt ]; then echo "AdminWpPassword123!" > secrets/credentials.txt; fi
 
 clean: down
 	@docker system prune -a --force
