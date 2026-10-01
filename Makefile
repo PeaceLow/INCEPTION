@@ -21,8 +21,8 @@ status:
 	docker compose -f $(COMPOSE_FILE) ps
 
 create_dirs:
-	@mkdir -p /home/avauclai/data/wordpress
-	@mkdir -p /home/avauclai/data/mariadb
+	@sudo mkdir -p /home/avauclai/data/wordpress
+	@sudo mkdir -p /home/avauclai/data/mariadb
 	@mkdir -p secrets
 	@if [ ! -f secrets/db_root_password.txt ] || [ ! -f secrets/db_password.txt ] || [ ! -f secrets/wp_user_password.txt ] || [ ! -f secrets/credentials.txt ]; then \
 		touch secrets/credentials.txt; \
