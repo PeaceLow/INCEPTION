@@ -72,7 +72,7 @@ From the root of the repository:
 make
 ```
 
-On the first run, `make` asks for the three passwords (MariaDB root, MariaDB user, WordPress users) and stores them in `secrets/`. It then creates `/home/avauclai/data/{mariadb,wordpress}`, builds the images and starts the containers in the background.
+On the first run, `make` asks for the four passwords (MariaDB root, MariaDB user, WordPress administrator, WordPress author) and stores them in `secrets/`. It then creates `/home/avauclai/data/{mariadb,wordpress}`, builds the images and starts the containers in the background.
 
 Then open https://avauclai.42.fr (the browser warns about the self-signed certificate, which is expected).
 

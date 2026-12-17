@@ -21,10 +21,10 @@ status:
 	docker compose -f $(COMPOSE_FILE) ps
 
 create_dirs:
-	@mkdir -p /home/avauclai/data/wordpress
-	@mkdir -p /home/avauclai/data/mariadb
+	@sudo mkdir -p /home/avauclai/data/wordpress
+	@sudo mkdir -p /home/avauclai/data/mariadb
 	@mkdir -p secrets
-	@for s in db_root_password db_password credentials; do \
+	@for s in db_root_password db_password credentials wp_user_password; do \
 		if [ ! -s secrets/$$s.txt ]; then \
 			printf "Mot de passe pour $$s : "; \
 			stty -echo 2>/dev/null; read pw; stty echo 2>/dev/null; echo; \

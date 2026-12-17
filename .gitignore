@@ -1,3 +1,2 @@
-secrets/*.txt
+secrets/
 *.pdf
-.gitignore

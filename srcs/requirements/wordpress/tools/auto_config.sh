@@ -3,26 +3,30 @@
 # Récupération des mots de passe depuis les secrets
 MYSQL_PASSWORD=$(cat /run/secrets/db_password)
 WP_ADMIN_PASSWORD=$(cat /run/secrets/credentials)
+WP_USER_PASSWORD=$(cat /run/secrets/wp_user_password)
 
-# Attendre que MariaDB accepte les connexions (30 essais max, donc pas de boucle infinie)
+# Attendre que MariaDB accepte l'utilisateur WordPress sur sa base
+# (30 essais max : pas de boucle infinie, interdite par le sujet)
+echo "En attente de MariaDB..."
 i=0
-until mysqladmin ping -h mariadb -u "${MYSQL_USER}" -p"${MYSQL_PASSWORD}" --silent; do
+until mariadb -h mariadb -u "${MYSQL_USER}" -p"${MYSQL_PASSWORD}" -e "USE ${MYSQL_DATABASE};" > /dev/null 2>&1; do
     i=$((i + 1))
     if [ "$i" -ge 30 ]; then
-        echo "MariaDB injoignable après 30 secondes, abandon."
+        echo "MariaDB injoignable après 60 secondes, abandon."
         exit 1
     fi
-    sleep 1
+    sleep 2
 done
+echo "MariaDB est prete !"
 
 cd /var/www/wordpress
 
-# Télécharger et installer WordPress si ce n'est pas déjà fait
+# Telecharger et installer WordPress si ce n'est pas deja fait
 if [ ! -f wp-config.php ]; then
     # Télécharger le cœur de WordPress via wp-cli
     wp core download --allow-root
 
-    # Créer le fichier wp-config.php connecté à MariaDB
+    # Creer le fichier wp-config.php connecte MariaDB
     wp config create \
         --dbname="${MYSQL_DATABASE}" \
         --dbuser="${MYSQL_USER}" \
@@ -30,7 +34,7 @@ if [ ! -f wp-config.php ]; then
         --dbhost="mariadb:3306" \
         --allow-root
 
-    # Installer le site WordPress et créer le compte Administrateur
+    # Installer le site WordPress et creer le compte Administrateur
     wp core install \
         --url="https://${DOMAIN_NAME}" \
         --title="${WP_TITLE}" \
@@ -40,11 +44,11 @@ if [ ! -f wp-config.php ]; then
         --skip-email \
         --allow-root
 
-    # Créer le second utilisateur (non-admin exigé par le sujet)
+    # Creer le second utilisateur (non-admin exige par le sujet)
     wp user create \
         "${WP_USER}" \
         "${WP_USER_EMAIL}" \
-        --user_pass="${WP_ADMIN_PASSWORD}" \
+        --user_pass="${WP_USER_PASSWORD}" \
         --role=author \
         --allow-root
 fi

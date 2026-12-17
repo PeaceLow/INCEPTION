@@ -52,9 +52,11 @@ inception/
 ├── secrets/            # créé par make, ignoré par git
 │   ├── credentials.txt
 │   ├── db_password.txt
-│   └── db_root_password.txt
+│   ├── db_root_password.txt
+│   └── wp_user_password.txt
 └── srcs/
     ├── .env
+    ├── .env.example
     ├── docker-compose.yml
     └── requirements/
         ├── mariadb/   (Dockerfile, conf/, tools/)
@@ -81,6 +83,7 @@ Notes : les images sont construites à partir de `debian:bookworm` et ne doivent
 
 - `srcs/.env` : paramètres non sensibles (domaines, noms de BD, utilisateurs non sensibles).
 - `secrets/` : mots de passe sensibles (db root, db user, wp admin) fournis sous forme de fichiers et injectés via `/run/secrets/`.
+- Fichiers requis dans `secrets/` (demandés par `make` s'ils manquent) : `credentials.txt` (mdp admin WP), `wp_user_password.txt` (mdp du 2ᵉ utilisateur WP), `db_password.txt`, `db_root_password.txt`
 - Volumes : utilisation de volumes Docker nommés avec l'option `local` pointant vers des répertoires hôtes (ex. `/home/avauclai/data/wordpress`, `/home/avauclai/data/mariadb`) pour persistance.
 
 Commandes Docker Compose équivalentes (depuis la racine) :

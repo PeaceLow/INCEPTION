@@ -58,7 +58,7 @@ Où trouver chaque identifiant :
 | Compte | Nom d'utilisateur | Mot de passe |
 |---|---|---|
 | Admin WordPress | `WP_ADMIN_USER` dans `srcs/.env` | `secrets/credentials.txt` |
-| Utilisateur WordPress (auteur) | `WP_USER` dans `srcs/.env` | `secrets/credentials.txt` |
+| Utilisateur WordPress (auteur) | `WP_USER` dans `srcs/.env` | `secrets/wp_user_password.txt` |
 | Utilisateur MariaDB | `MYSQL_USER` dans `srcs/.env` | `secrets/db_password.txt` |
 | root MariaDB | `root` | `secrets/db_root_password.txt` |
 
