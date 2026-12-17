@@ -49,10 +49,17 @@ inception/
 ├── USER_DOC.md
 ├── DEV_DOC.md
 ├── .gitignore
-├── secrets/
+├── secrets/            # créé par make, ignoré par git
+│   ├── credentials.txt
+│   ├── db_password.txt
+│   └── db_root_password.txt
 └── srcs/
-  ├── .env
-  └── docker-compose.yml
+    ├── .env
+    ├── docker-compose.yml
+    └── requirements/
+        ├── mariadb/   (Dockerfile, conf/, tools/)
+        ├── nginx/     (Dockerfile, conf/, tools/)
+        └── wordpress/ (Dockerfile, conf/, tools/)
 ```
 
 ## 4. Construction et gestion de la stack
@@ -60,7 +67,7 @@ inception/
 Toutes les opérations se font depuis la racine du dépôt avec le `Makefile` :
 
 ```bash
-make        # build + up (dossiers hôtes, secrets par défaut, images personnalisées, conteneurs en detach)
+make        # build + up (dossiers hôtes, demande les secrets manquants, images personnalisées, conteneurs en detach)
 make stop   # stop (conserve volumes et images)
 make start  # start des conteneurs existants
 make status # état des conteneurs
@@ -76,7 +83,28 @@ Notes : les images sont construites à partir de `debian:bookworm` et ne doivent
 - `secrets/` : mots de passe sensibles (db root, db user, wp admin) fournis sous forme de fichiers et injectés via `/run/secrets/`.
 - Volumes : utilisation de volumes Docker nommés avec l'option `local` pointant vers des répertoires hôtes (ex. `/home/avauclai/data/wordpress`, `/home/avauclai/data/mariadb`) pour persistance.
 
-## 6. Débogage et inspection
+Commandes Docker Compose équivalentes (depuis la racine) :
+
+```bash
+docker compose -f srcs/docker-compose.yml up -d --build
+docker compose -f srcs/docker-compose.yml ps
+docker compose -f srcs/docker-compose.yml down
+```
+
+## 6. Données et persistance
+
+- Base de données : volume nommé `srcs_mariadb_data`, données dans `/home/avauclai/data/mariadb` (monté sur `/var/lib/mysql`).
+- Fichiers WordPress : volume nommé `srcs_wordpress_data`, données dans `/home/avauclai/data/wordpress` (monté sur `/var/www/wordpress` dans `wordpress` et `nginx`).
+- Les données survivent à `make down` et au redémarrage de la VM. Seul `make fclean` les supprime.
+
+```bash
+docker volume ls
+docker volume inspect srcs_mariadb_data      # "device": "/home/avauclai/data/mariadb"
+docker network ls
+docker network inspect srcs_inception_network
+```
+
+## 7. Débogage et inspection
 
 - Voir les logs :
 
@@ -98,7 +126,7 @@ docker exec -it <container_name> bash
 curl -v -k https://avauclai.42.fr
 ```
 
-## 7. Conseils pour les contributeurs
+## 8. Conseils pour les contributeurs
 
 - Respecter les consignes de sécurité (ne pas committer les secrets)
 - Tester les modifications d'image localement avant soumission

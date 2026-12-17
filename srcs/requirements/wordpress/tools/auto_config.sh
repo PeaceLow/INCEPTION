@@ -1,11 +1,19 @@
 #!/bin/sh
 
-# Attendre que MariaDB soit opérationnelle sur le port 3306
-sleep 10
-
 # Récupération des mots de passe depuis les secrets
 MYSQL_PASSWORD=$(cat /run/secrets/db_password)
 WP_ADMIN_PASSWORD=$(cat /run/secrets/credentials)
+
+# Attendre que MariaDB accepte les connexions (30 essais max, donc pas de boucle infinie)
+i=0
+until mysqladmin ping -h mariadb -u "${MYSQL_USER}" -p"${MYSQL_PASSWORD}" --silent; do
+    i=$((i + 1))
+    if [ "$i" -ge 30 ]; then
+        echo "MariaDB injoignable après 30 secondes, abandon."
+        exit 1
+    fi
+    sleep 1
+done
 
 cd /var/www/wordpress
 
@@ -40,6 +48,9 @@ if [ ! -f wp-config.php ]; then
         --role=author \
         --allow-root
 fi
+
+# PHP-FPM tourne en www-data : il doit pouvoir écrire (uploads, plugins)
+chown -R www-data:www-data /var/www/wordpress
 
 # Créer le dossier pour le runtime php-fpm si nécessaire
 mkdir -p /run/php

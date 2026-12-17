@@ -23,9 +23,16 @@ status:
 create_dirs:
 	@mkdir -p /home/avauclai/data/wordpress
 	@mkdir -p /home/avauclai/data/mariadb
-	@if [ ! -f secrets/db_root_password.txt ]; then echo "SuperRootPassword123!" > secrets/db_root_password.txt; fi
-	@if [ ! -f secrets/db_password.txt ]; then echo "UserDatabasePassword123!" > secrets/db_password.txt; fi
-	@if [ ! -f secrets/credentials.txt ]; then echo "AdminWpPassword123!" > secrets/credentials.txt; fi
+	@mkdir -p secrets
+	@for s in db_root_password db_password credentials; do \
+		if [ ! -s secrets/$$s.txt ]; then \
+			printf "Mot de passe pour $$s : "; \
+			stty -echo 2>/dev/null; read pw; stty echo 2>/dev/null; echo; \
+			if [ -z "$$pw" ]; then echo "Mot de passe vide, abandon."; exit 1; fi; \
+			printf '%s\n' "$$pw" > secrets/$$s.txt; \
+			chmod 600 secrets/$$s.txt; \
+		fi; \
+	done
 
 clean: down
 	@docker system prune -a --force

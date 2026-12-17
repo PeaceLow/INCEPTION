@@ -1,9 +1,8 @@
-version: '3.8'
-
 services:
   mariadb:
     build:
       context: ./requirements/mariadb
+    image: mariadb:inception
     container_name: mariadb
     restart: always
     env_file:
@@ -19,6 +18,7 @@ services:
   wordpress:
     build:
       context: ./requirements/wordpress
+    image: wordpress:inception
     container_name: wordpress
     restart: always
     depends_on:
@@ -36,6 +36,7 @@ services:
   nginx:
     build:
       context: ./requirements/nginx
+    image: nginx:inception
     container_name: nginx
     restart: always
     depends_on:

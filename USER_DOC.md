@@ -53,6 +53,17 @@ Remarque SSL : le certificat est auto-signé localement ; le navigateur afficher
 - Les variables non sensibles sont dans `srcs/.env` (nom de domaine, noms de BD, etc.).
 - Les identifiants sensibles sont fournis via Docker Secrets (dossier `secrets/`) et sont exclus du dépôt par `.gitignore`.
 
+Où trouver chaque identifiant :
+
+| Compte | Nom d'utilisateur | Mot de passe |
+|---|---|---|
+| Admin WordPress | `WP_ADMIN_USER` dans `srcs/.env` | `secrets/credentials.txt` |
+| Utilisateur WordPress (auteur) | `WP_USER` dans `srcs/.env` | `secrets/credentials.txt` |
+| Utilisateur MariaDB | `MYSQL_USER` dans `srcs/.env` | `secrets/db_password.txt` |
+| root MariaDB | `root` | `secrets/db_root_password.txt` |
+
+Au premier `make`, les mots de passe manquants sont demandés au clavier. Pour en changer : supprimer les fichiers de `secrets/`, puis `make re` (attention, cela efface les données).
+
 ## Vérifications et dépannage rapide
 
 1) Vérifier que les conteneurs tournent :
@@ -67,7 +78,14 @@ docker ps
 curl -v -k https://avauclai.42.fr
 ```
 
-3) Vérifier la persistance des données :
+3) Se connecter à la base de données :
+
+```bash
+docker exec -it mariadb mysql -u root -p     # mot de passe : secrets/db_root_password.txt
+SHOW DATABASES; USE wordpress_db; SHOW TABLES;
+```
+
+4) Vérifier la persistance des données :
 - Créez/modifiez un article sur WordPress.
 - Exécutez `make down` puis `make`.
 - Les modifications doivent persister (données stockées sous `/home/avauclai/data/`).

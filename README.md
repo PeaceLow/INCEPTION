@@ -1,80 +1,111 @@
-This project has been created as part of the 42 curriculum by *avauclai*.
+*This project has been created as part of the 42 curriculum by avauclai.*
 
-# Inception — Infrastructure Docker (42)
-
-Un projet d'infrastructure multi-conteneurs réalisé dans le cadre du cursus 42.
+# Inception
 
 ## Description
 
-Inception déploie une petite architecture web virtualisée sur une VM Debian à l'aide de Docker et Docker Compose. L'objectif est d'apprendre la gestion d'infrastructures (réseau interne, volumes, secrets, TLS) avec des conteneurs isolés.
+Inception sets up a small web infrastructure inside a virtual machine using **Docker** and **Docker Compose**. The goal is to learn system administration with containers: building your own images, wiring services together through a private network, persisting data with volumes, handling secrets and serving everything over TLS.
 
-## Architecture
+The stack runs three services, each in its own container built from `debian:bookworm` (the penultimate stable Debian release):
 
-- **NGINX** — Point d'entrée unique, écoute uniquement sur le port 443 (TLSv1.2/1.3).
-- **WordPress + PHP-FPM** — Application web exécutant PHP-FPM sur le port interne 9000.
-- **MariaDB** — Base de données MySQL/MariaDB sur le port interne 3306.
+| Service     | Role                                                                 | Port (internal) |
+|-------------|----------------------------------------------------------------------|-----------------|
+| `nginx`     | Only entry point. Terminates TLS (TLSv1.2 / TLSv1.3 only), serves static files and forwards PHP requests to PHP-FPM. | 443 (published) |
+| `wordpress` | WordPress + PHP-FPM, installed and configured automatically with WP-CLI. No web server inside. | 9000 |
+| `mariadb`   | MariaDB database that stores the WordPress data.                     | 3306 |
 
-Les services communiquent via un réseau Docker bridge privé (inception_network). Seuls les ports explicitement publiés sont accessibles depuis l'hôte.
+```
+browser ──HTTPS:443──▶ nginx ──FastCGI:9000──▶ wordpress ──SQL:3306──▶ mariadb
+```
 
-## Technologies
+### Use of Docker and sources included
 
-- Docker Engine
-- Docker Compose (plugin)
-- NGINX, PHP-FPM, MariaDB, WordPress
+Each service has its own folder in `srcs/requirements/<service>/`:
 
-## Prérequis
+- `Dockerfile`: installs the packages from the Debian repositories (no ready-made image is pulled).
+- `conf/`: the configuration file copied into the image (`nginx.conf`, `www.conf`, `50-server.cnf`).
+- `tools/`: the entrypoint script. It does the first-run setup (TLS certificate, database creation, WordPress installation), then uses `exec` to start the service in the foreground as PID 1, so the service receives signals (`docker stop`) correctly. No `tail -f`, `sleep infinity` or other infinite loop is used.
 
-- Avoir Docker Engine et Docker Compose installés sur la VM Debian.
-- Ajouter la redirection du domaine local dans `/etc/hosts` :
+`srcs/docker-compose.yml` describes the services, the network, the two volumes and the secrets. The `Makefile` at the root creates the data folders, asks for the missing secrets and runs `docker compose up --build`.
+
+### Main design choices
+
+- **Debian bookworm** as base image: well-known package manager, stable versions of nginx, PHP 8.2 and MariaDB.
+- **WP-CLI** to install WordPress non-interactively, so the site is ready without going through the installation page.
+- **Two WordPress users**: an administrator (whose name does not contain "admin") and an author.
+- **Self-signed certificate** generated at first start with `openssl`.
+- `restart: always` so that containers restart after a crash.
+- Images are named after their service (`nginx:inception`, `wordpress:inception`, `mariadb:inception`); the `latest` tag is never used.
+
+### Virtual Machines vs Docker
+
+A virtual machine emulates full hardware and runs its own kernel and operating system: it is strongly isolated but heavy (gigabytes, minutes to boot). A Docker container is an isolated process that shares the host kernel (isolation through namespaces, resource limits through cgroups): it is lightweight, starts in seconds and is easy to reproduce from a Dockerfile. The isolation is weaker than with a VM. In this project both are used: Docker runs inside a VM.
+
+### Secrets vs Environment Variables
+
+Environment variables are easy to use but visible to anyone who can run `docker inspect` or read `/proc/<pid>/environ`, and they often end up in logs. Docker secrets are mounted as files in `/run/secrets/` inside the container only. Here, non-sensitive settings (domain name, database name, user names) are in `srcs/.env`, and every password is a Docker secret stored in `secrets/`, which is ignored by git.
+
+### Docker Network vs Host Network
+
+With the host network, a container shares the network stack of the host: every port it opens is directly exposed and there is no isolation. With a user-defined bridge network (`inception_network`), the containers are on a private network, reach each other by service name through Docker's internal DNS (`wordpress:9000`, `mariadb:3306`) and are unreachable from outside unless a port is published. Only port 443 of nginx is published.
+
+### Docker Volumes vs Bind Mounts
+
+A bind mount maps an arbitrary host path into a container; it depends on the host's directory layout and is not managed by Docker. A named volume is created and managed by Docker (`docker volume ls`, `docker volume inspect`) and is referenced by name in the compose file. This project uses two **named volumes** (`mariadb_data` and `wordpress_data`) with the `local` driver, configured so that their data is stored in `/home/avauclai/data/` on the host, as the subject requires.
+
+## Instructions
+
+### Prerequisites
+
+- A Debian virtual machine with Docker Engine, the Docker Compose plugin and `make`.
+- The domain must point to the local machine. Add this line to `/etc/hosts`:
 
 ```
 127.0.0.1 avauclai.42.fr
 ```
 
-## Démarrage rapide
+### Run
 
-Depuis la racine du dépôt, lancez :
+From the root of the repository:
 
 ```bash
 make
 ```
 
-Cette commande : crée les dossiers de données hôtes, initialise les secrets locaux si nécessaire, construit les images Docker personnalisées (sans tag `latest`) et démarre les conteneurs en arrière-plan.
+On the first run, `make` asks for the three passwords (MariaDB root, MariaDB user, WordPress users) and stores them in `secrets/`. It then creates `/home/avauclai/data/{mariadb,wordpress}`, builds the images and starts the containers in the background.
 
-Commandes utiles :
+Then open https://avauclai.42.fr (the browser warns about the self-signed certificate, which is expected).
+
+### Other commands
 
 ```bash
-make stop      # Arrête les services
-make start     # Démarre les services arrêtés
-make status    # Vérifie l'état des conteneurs
-make down      # Supprime le réseau et les conteneurs
-make fclean    # Réinitialisation complète (supprime images, volumes hôtes, etc.)
+make stop     # stop the containers
+make start    # start the stopped containers
+make status   # show the containers' state
+make down     # remove the containers and the network
+make fclean   # remove everything: containers, images, volumes and data in /home/avauclai/data
+make re       # fclean + make
 ```
 
-## Structure du dépôt
+More details in [USER_DOC.md](USER_DOC.md) and [DEV_DOC.md](DEV_DOC.md).
 
-- `srcs/` — fichiers de configuration et Dockerfiles pour chaque service
-	- `docker-compose.yml`
-	- `requirements/` — dossiers contenant les Dockerfiles et scripts d'initialisation
+## Resources
 
-## Sécurité et bonnes pratiques
+- Docker documentation: https://docs.docker.com/
+- Compose file reference: https://docs.docker.com/reference/compose-file/
+- Dockerfile best practices: https://docs.docker.com/build/building/best-practices/
+- Docker secrets in Compose: https://docs.docker.com/compose/how-tos/use-secrets/
+- NGINX documentation (SSL module, FastCGI): https://nginx.org/en/docs/
+- MariaDB Knowledge Base: https://mariadb.com/kb/en/
+- WP-CLI commands: https://developer.wordpress.org/cli/commands/
+- PHP-FPM configuration: https://www.php.net/manual/en/install.fpm.configuration.php
 
-- Les secrets sensibles doivent être gérés via Docker Secrets plutôt que par des variables d'environnement.
-- NGINX est configuré pour forcer TLS moderne (TLSv1.2/1.3) et ne doit publier que le port 443.
-- Les volumes Docker nommés sont utilisés pour la persistance ; certaines liaisons hôtes peuvent pointer vers `/home/avauclai/data/` conformément au sujet.
+### Use of AI
 
-## Références
+AI tools were used for:
 
-- Documentation Docker
-- Spécification Docker Compose
-- Guides NGINX / TLS
-- MariaDB Knowledge Base
-- WP-CLI
+- **Documentation**: help drafting and translating `README.md`, `USER_DOC.md` and `DEV_DOC.md`.
+- **Troubleshooting**: explaining error messages while debugging the MariaDB initialisation script and the NGINX/PHP-FPM connection.
+- **Review**: checking the project against the subject and the evaluation sheet (image names, secret handling, waiting for the database in the WordPress script).
 
-## Déclaration d'assistance IA
-
-Des outils d'assistance IA ont été utilisés pour accélérer la rédaction et le dépannage. Toutes les modifications et configurations ont été revues et testées manuellement.
-
----
-
-Auteur : avauclai
+All the code and configuration were reviewed, tested and are understood by the author.
